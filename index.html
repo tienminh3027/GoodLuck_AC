@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đếm ngược</title>
+  <title>Chặng đường về đích</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -25,32 +25,38 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 32px 16px;
+      padding: 36px 16px;
     }
 
     .container {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
     }
 
     header {
       text-align: center;
-      margin-bottom: 28px;
+      margin-bottom: 32px;
     }
 
     header h1 {
-      font-size: 1.8rem;
-      margin-bottom: 8px;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
     }
 
     header p {
-      color: var(--muted);
-      font-size: 0.95rem;
+      color: #cbd5e1;
+      font-size: 0.98rem;
+      line-height: 1.6;
+      max-width: 620px;
+      margin: 0 auto;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 20px;
     }
 
@@ -61,6 +67,12 @@
       border: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:not(.locked):hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.45);
     }
 
     .media-box {
@@ -109,26 +121,44 @@
       font-weight: 600;
     }
 
-    .card:not(.locked) .badge-status {
-      background: rgba(34, 197, 94, 0.18);
-      color: var(--unlocked);
-    }
-
     .countdown {
       font-variant-numeric: tabular-nums;
       font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: 0.5px;
+      color: #f8fafc;
     }
 
     .card-body {
       padding: 14px 16px;
     }
 
-    .card-title {
-      font-size: 1rem;
-      font-weight: 600;
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .card:not(.locked) .status-pill {
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--unlocked);
     }
 
     .unlock-time {
@@ -141,57 +171,126 @@
     }
 
     .card:not(.locked) .media-box {
-      cursor: pointer;
+      cursor: zoom-in;
     }
 
-    /* Modal xem ảnh phóng to khi đã mở khóa */
+    /* Modal xem ảnh phóng to & zoom mượt */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.92);
       display: none;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       z-index: 50;
+      user-select: none;
     }
 
     .modal.open {
       display: flex;
     }
 
-    .modal img {
-      max-width: 95vw;
-      max-height: 88vh;
+    .zoom-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .zoom-stage img {
+      max-width: 94vw;
+      max-height: 84vh;
       border-radius: 10px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      transform-origin: center center;
+      cursor: grab;
+      will-change: transform;
+    }
+
+    .zoom-stage img.dragging {
+      cursor: grabbing;
+    }
+
+    .zoom-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 12px;
+      border-radius: 999px;
+      z-index: 60;
+    }
+
+    .zoom-controls button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .zoom-controls button:hover {
+      background: #334155;
+    }
+
+    .zoom-level {
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: center;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Chặng đường về đích</h1>
-      <p>Mỗi bài sẽ tự động mở khi đến đúng giờ hẹn.</p>
-      <p>Chúc bạn may mắn với kỳ thi học sinh giỏi tỉnh cuối cùng của 3 năm cấp 3!</p>
+      <h1>CHẶNG ĐƯỜNG VỀ ĐÍCH</h1>
+      <p>
+        Mỗi câu hỏi sẽ tự động mở khi đến đúng giờ hẹn.<br />
+        Chúc bạn may mắn với kỳ thi học sinh giỏi tỉnh cuối cùng của 3 năm cấp 3!
+      </p>
     </header>
 
     <div class="grid" id="photoGrid"></div>
   </div>
 
-  <div class="modal" id="previewModal" onclick="this.classList.remove('open')">
-    <img id="modalImg" src="" alt="Xem trước ảnh" />
+  <div class="modal" id="previewModal">
+    <div class="zoom-stage" id="zoomStage">
+      <img id="modalImg" src="" alt="Xem trước ảnh" draggable="false" />
+    </div>
+    <div class="zoom-controls" id="zoomControls">
+      <button type="button" id="zoomOutBtn" title="Thu nhỏ">-</button>
+      <span class="zoom-level" id="zoomLevel">100%</span>
+      <button type="button" id="zoomInBtn" title="Phóng to">+</button>
+      <button type="button" id="zoomResetBtn" title="Đặt lại">1:1</button>
+      <button type="button" id="closeModalBtn" title="Đóng">✕</button>
+    </div>
   </div>
 
   <script>
-    // Sửa lại tiêu đề, tên file ảnh và mốc giờ mở khóa tại đây
-    // Định dạng thời gian: "YYYY-MM-DDTHH:mm:ss+07:00"
     const MILESTONES = [
       {
         id: 1,
         title: "Bài 1",
         src: "img1.png",
-        unlockAt: "2026-12-05T21:05:00+07:00"
+        unlockAt: "2026-12-05T21:15:00+07:00"
       },
       {
         id: 2,
@@ -216,6 +315,13 @@
     const grid = document.getElementById("photoGrid");
     const modal = document.getElementById("previewModal");
     const modalImg = document.getElementById("modalImg");
+    const zoomStage = document.getElementById("zoomStage");
+    const zoomControls = document.getElementById("zoomControls");
+    const zoomLevelEl = document.getElementById("zoomLevel");
+    const zoomInBtn = document.getElementById("zoomInBtn");
+    const zoomOutBtn = document.getElementById("zoomOutBtn");
+    const zoomResetBtn = document.getElementById("zoomResetBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
 
     function formatDateVN(isoString) {
       const d = new Date(isoString);
@@ -255,7 +361,10 @@
               </div>
             </div>
             <div class="card-body">
-              <div class="card-title">${item.title}</div>
+              <div class="card-title-row">
+                <div class="card-title">${item.title}</div>
+                <span class="status-pill" id="status-${item.id}">Chưa mở</span>
+              </div>
               <div class="unlock-time">Mở lúc: ${formatDateVN(item.unlockAt)}</div>
             </div>
           </article>
@@ -268,8 +377,7 @@
           const item = MILESTONES.find((m) => m.id === id);
           if (!item) return;
           if (Date.now() >= new Date(item.unlockAt).getTime()) {
-            modalImg.src = item.src;
-            modal.classList.add("open");
+            openModalWithSrc(item.src);
           }
         });
       });
@@ -282,15 +390,187 @@
         const diff = target - now;
         const card = document.getElementById(`card-${item.id}`);
         const cdEl = document.getElementById(`cd-${item.id}`);
+        const statusEl = document.getElementById(`status-${item.id}`);
 
         if (diff <= 0) {
           card.classList.remove("locked");
+          if (statusEl) statusEl.textContent = "Đã mở";
         } else {
           card.classList.add("locked");
+          if (statusEl) statusEl.textContent = "Chưa mở";
           if (cdEl) cdEl.textContent = formatRemaining(diff);
         }
       });
     }
+
+    // Điều khiển zoom & kéo ảnh
+    let scale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let lastTapTime = 0;
+
+    function applyTransform() {
+      modalImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomLevelEl.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function resetZoom() {
+      scale = 1;
+      panX = 0;
+      panY = 0;
+      applyTransform();
+    }
+
+    function setZoomAt(newScale, clientX, clientY) {
+      const clamped = Math.min(5, Math.max(1, newScale));
+      if (clamped === 1) {
+        resetZoom();
+        return;
+      }
+
+      const rect = modalImg.getBoundingClientRect();
+      const cx = clientX ?? rect.left + rect.width / 2;
+      const cy = clientY ?? rect.top + rect.height / 2;
+
+      const dx = cx - (rect.left + rect.width / 2);
+      const dy = cy - (rect.top + rect.height / 2);
+      const ratio = clamped / scale;
+
+      panX = panX * ratio - dx * (ratio - 1);
+      panY = panY * ratio - dy * (ratio - 1);
+      scale = clamped;
+      applyTransform();
+    }
+
+    function openModalWithSrc(src) {
+      modalImg.src = src;
+      resetZoom();
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+      resetZoom();
+    }
+
+    zoomInBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setZoomAt(scale + 0.35);
+    });
+
+    zoomOutBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setZoomAt(scale - 0.35);
+    });
+
+    zoomResetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetZoom();
+    });
+
+    closeModalBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeModal();
+    });
+
+    zoomControls.addEventListener("click", (e) => e.stopPropagation());
+
+    zoomStage.addEventListener("click", (e) => {
+      if (e.target === zoomStage) {
+        closeModal();
+      }
+    });
+
+    zoomStage.addEventListener("wheel", (e) => {
+      if (!modal.classList.contains("open")) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoomAt(scale + step, e.clientX, e.clientY);
+    }, { passive: false });
+
+    modalImg.addEventListener("mousedown", (e) => {
+      if (scale <= 1) return;
+      e.preventDefault();
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      modalImg.classList.add("dragging");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!isDragging) return;
+      isDragging = false;
+      modalImg.classList.remove("dragging");
+    });
+
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    zoomStage.addEventListener("touchstart", (e) => {
+      if (!modal.classList.contains("open")) return;
+
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartScale = scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 300) {
+          const t = e.touches[0];
+          setZoomAt(scale > 1 ? 1 : 2.2, t.clientX, t.clientY);
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+
+        if (scale > 1) {
+          isDragging = true;
+          dragStartX = e.touches[0].clientX - panX;
+          dragStartY = e.touches[0].clientY - panY;
+        }
+      }
+    }, { passive: true });
+
+    zoomStage.addEventListener("touchmove", (e) => {
+      if (!modal.classList.contains("open")) return;
+
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDist(e.touches[0], e.touches[1]);
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        setZoomAt(pinchStartScale * (dist / pinchStartDist), midX, midY);
+      } else if (e.touches.length === 1 && isDragging && scale > 1) {
+        e.preventDefault();
+        panX = e.touches[0].clientX - dragStartX;
+        panY = e.touches[0].clientY - dragStartY;
+        applyTransform();
+      }
+    }, { passive: false });
+
+    zoomStage.addEventListener("touchend", () => {
+      isDragging = false;
+      pinchStartDist = 0;
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        closeModal();
+      }
+    });
 
     renderCards();
     updateCountdowns();
